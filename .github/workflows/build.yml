@@ -12,8 +12,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: gradle assembleDebug --no-daemon
+      - name: Build
+        run: |
+          if [ ! -f settings.gradle ]; then
+            Z=$(ls -t EQ32*.zip | head -n 1)
+            unzip -oq "$Z" -d _src && cd _src
+          fi
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: EQ32-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/outputs/apk/debug/app-debug.apk'
