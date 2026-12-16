@@ -1,25 +1,32 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Cadangan ekstrak zip
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do
+            tmp=$(mktemp -d)
+            unzip -oq "$z" -d "$tmp"
+            src="$tmp"
+            items=$(ls -A "$tmp")
+            [ "$(echo "$items" | wc -l)" = 1 ] && [ -d "$tmp/$items" ] && src="$tmp/$items"
+            rsync -a --exclude='.git/' --exclude='.github/workflows/***' "$src"/ ./
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
-      - name: Build
-        run: |
-          if [ ! -f settings.gradle ]; then
-            Z=$(ls -t EQ32*.zip | head -n 1)
-            unzip -oq "$Z" -d _src && cd _src
-          fi
-          gradle assembleDebug --no-daemon
+      - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: EQ32-apk
-          path: '**/outputs/apk/debug/app-debug.apk'
+          name: EQ32-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
