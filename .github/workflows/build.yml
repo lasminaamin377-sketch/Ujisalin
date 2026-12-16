@@ -7,26 +7,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Cadangan ekstrak zip
+      - name: Ekstrak zip (cadangan)
         run: |
-          shopt -s nullglob
-          for z in *.zip; do
-            tmp=$(mktemp -d)
-            unzip -oq "$z" -d "$tmp"
-            src="$tmp"
-            items=$(ls -A "$tmp")
-            [ "$(echo "$items" | wc -l)" = 1 ] && [ -d "$tmp/$items" ] && src="$tmp/$items"
-            rsync -a --exclude='.git/' --exclude='.github/workflows/***' "$src"/ ./
-          done
+          ZIP=$(ls -t *.zip 2>/dev/null | head -n 1)
+          [ -z "$ZIP" ] && exit 0
+          mkdir /tmp/x && unzip -q "$ZIP" -d /tmp/x
+          SRC=/tmp/x
+          if [ "$(ls -A /tmp/x | wc -l)" = "1" ] && [ -d /tmp/x/* ]; then SRC=$(echo /tmp/x/*); fi
+          rsync -a --exclude='.github/workflows/***' "$SRC"/ ./
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: EQ32-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Equlibra-APK
+          path: app/build/outputs/apk/debug/*.apk
